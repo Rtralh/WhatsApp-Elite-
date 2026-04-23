@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🔥 GLOBAL CHAT ELITE - DUDUCREATOR | TUDO REAL</title>
+    
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    
+    <!-- PeerJS para WebRTC -->
+    <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+    
+    <!-- Bibliotecas -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body.theme-dark {
+            --bg: #0b141a;
+            --header: #1f2c34;
+            --sidebar: #111b21;
+            --bubble-me: #005c4b;
+            --bubble-other: #202c33;
+            --text: #e9edef;
+            --input: #2a3942;
+            --accent: #00a884;
+            --border: rgba(255,255,255,0.08);
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* PIN SCREEN */
+        .pin-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0b141a, #1a2a3a);
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 25px;
+        }
+        .pin-screen input {
+            width: 220px;
+            padding: 18px;
+            font-size: 2rem;
+            text-align: center;
+            background: #2a3942;
+            border: 2px solid #00a884;
+            border-radius: 20px;
+            color: white;
+            letter-spacing: 8px;
+        }
+        .pin-screen button {
+            background: #00a884;
+            padding: 14px 40px;
+            border: none;
+            border-radius: 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* APP CONTAINER */
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR - LISTA DE CONTATOS */
+        .sidebar {
+            width: 380px;
+            background: var(--sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            z-index: 50;
+        }
+        
+        /* PERFIL HEADER */
+        .profile-header {
+            padding: 20px;
+            background: var(--header);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+        .profile-avatar {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            background-size: cover;
+            background-position: center;
+        }
+        .profile-info h3 {
+            font-size: 1rem;
+        }
+        .profile-info p {
+            font-size: 0.75rem;
+            opacity: 0.7;
+        }
+
+        /* ABAS */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+        }
+        .tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .tab.active {
+            border-bottom: 2px solid var(--accent);
+            color: var(--accent);
+        }
+
+        /* LISTA DE CONTATOS */
+        .contacts-list, .chats-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .contact-item, .chat-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .contact-item:hover, .chat-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .contact-avatar, .chat-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background-size: cover;
+        }
+        .contact-details, .chat-details {
+            flex: 1;
+        }
+        .contact-name, .chat-name {
+            font-weight: bold;
+            font-size: 0.95rem;
+        }
+        .contact-status, .chat-lastmsg {
+            font-size: 0.7rem;
+            opacity: 0.6;
+        }
+
+        /* ÁREA DO CHAT */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .chat-header {
+            background: var(--header);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+        .chat-header-info {
+            flex: 1;
+        }
+        .chat-header-name {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        .chat-header-status {
+            font-size: 0.7rem;
+            opacity: 0.7;
+        }
+        .header-actions {
+            display: flex;
+            gap: 18px;
+        }
+        .icon-btn {
+            font-size: 1.3rem;
+            cursor: pointer;
+            color: var(--accent);
+            transition: 0.2s;
+        }
+
+        /* MESSAGES AREA */
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background-image: var(--wallpaper, none);
+            background-size: cover;
+        }
+        .message {
+            max-width: 70%;
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.2s;
+        }
+        .message.my {
+            align-self: flex-end;
+        }
+        .message-bubble {
+            padding: 10px 14px;
+            border-radius: 18px;
+            background: var(--bubble-other);
+            position: relative;
+        }
+        .my .message-bubble {
+            background: var(--bubble-me);
+            border-bottom-right-radius: 5px;
+        }
+        .message-sender {
+            font-size: 0.7rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        .message-text {
+            font-size: 0.9rem;
+            word-break: break-word;
+        }
+        .message-time {
+            font-size: 0.55rem;
+            opacity: 0.6;
+            text-align: right;
+            margin-top: 4px;
+        }
+        .message-status {
+            font-size: 0.55rem;
+            margin-left: 6px;
+        }
+
+        /* INPUT AREA */
+        .input-area {
+            background: var(--header);
+            padding: 12px 16px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            border-top: 1px solid var(--border);
+        }
+        #messageInput {
+            flex: 1;
+            background: var(--input);
+            border: none;
+            padding: 12px 16px;
+            border-radius: 25px;
+            color: var(--text);
+            font-size: 0.9rem;
+            outline: none;
+        }
+        #sendBtn {
+            background: var(--accent);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .recording-active {
+            color: #e74c3c !important;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #323232;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            z-index: 5000;
+            animation: fadeOut 2.5s forwards;
+            font-size: 0.85rem;
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+        .emoji-panel {
+            position: fixed;
+            bottom: 80px;
+            left: 20px;
+            background: var(--sidebar);
+            border-radius: 20px;
+            padding: 12px;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            z-index: 200;
+            border: 1px solid var(--accent);
+        }
+        .emoji-option {
+            font-size: 1.6rem;
+            cursor: pointer;
+            text-align: center;
+            padding: 5px;
+        }
+        .video-call-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 7000;
+            display: none;
+            flex-direction: column;
+        }
+        .local-video {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 180px;
+            height: 130px;
+            border-radius: 12px;
+            border: 2px solid var(--accent);
+            object-fit: cover;
+        }
+        .remote-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .call-controls {
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            z-index: 7002;
+        }
+        .call-btn {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            background: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.3rem;
+        }
+        .call-btn.end { background: #e74c3c; }
+        .typing-indicator {
+            font-size: 0.65rem;
+            font-style: italic;
+            opacity: 0.7;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body class="theme-dark">
+
+<div id="pinScreen" class="pin-screen">
+    <h2>🔒 CHAT BLOQUEADO</h2>
+    <input type="password" id="pinInput" maxlength="4" placeholder="1234" autocomplete="off">
+    <button id="unlockPinBtn">🔓 CONFIRMAR</button>
+    <small style="color:#888">PIN padrão: 1234</small>
+</div>
+
+<div class="app-container" id="mainApp" style="display: none;">
+    <!-- SIDEBAR COM CONTATOS -->
+    <div class="sidebar">
+        <div class="profile-header">
+            <div class="profile-avatar" id="profileAvatar" onclick="openProfileEditor()">👤</div>
+            <div class="profile-info">
+                <h3 id="profileName">Carregando...</h3>
+                <p id="profileStatus">Online</p>
+            </div>
+            <i class="fas fa-cog icon-btn" style="margin-left:auto" onclick="openProfileEditor()"></i>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" id="tabChats" onclick="switchTab('chats')">💬 Chats</div>
+            <div class="tab" id="tabContacts" onclick="switchTab('contacts')">👥 Contatos</div>
+        </div>
+        
+        <div id="chatsList" class="chats-list"></div>
+        <div id="contactsList" class="contacts-list" style="display: none;"></div>
+        
+        <div style="padding: 15px; border-top: 1px solid var(--border);">
+            <div style="display: flex; gap: 8px;">
+                <input type="text" id="newContactId" placeholder="ID do usuário para adicionar" style="flex:1; background:var(--input); border:none; padding:10px; border-radius:20px; color:white;">
+                <button onclick="addNewContact()" style="background:var(--accent); border:none; padding:10px 15px; border-radius:20px; cursor:pointer;">➕</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ÁREA DO CHAT -->
+    <div class="chat-area">
+        <div class="chat-header">
+            <i class="fas fa-search icon-btn" onclick="showToast('🔍 Busca em breve')"></i>
+            <div class="chat-header-info">
+                <div class="chat-header-name" id="currentChatName">Selecione um chat</div>
+                <div class="typing-indicator" id="typingIndicator"></div>
+            </div>
+            <div class="header-actions">
+                <i class="fas fa-phone icon-btn" onclick="startCall('audio')"></i>
+                <i class="fas fa-video icon-btn" onclick="startCall('video')"></i>
+                <i class="fas fa-ellipsis-v icon-btn" onclick="openChatOptions()"></i>
+            </div>
+        </div>
+
+        <div class="messages-area" id="messagesArea">
+            <div style="text-align:center; opacity:0.5; margin-top:50px;">👈 Selecione um contato para começar a conversar</div>
+        </div>
+
+        <div class="input-area">
+            <i class="far fa-smile icon-btn" onclick="toggleEmojiPanel()"></i>
+            <label for="fileInput"><i class="fas fa-paperclip icon-btn"></i></label>
+            <input type="file" id="fileInput" style="display:none" accept="image/*,video/*" onchange="sendMedia(this)">
+            <i class="fas fa-microphone icon-btn" id="micBtn"></i>
+            <input type="text" id="messageInput" placeholder="Digite uma mensagem...">
+            <button id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+</div>
+
+<div id="videoCallContainer" class="video-call-container">
+    <video id="remoteVideo" class="remote-video" autoplay playsinline></video>
+    <video id="localVideo" class="local-video" autoplay playsinline muted></video>
+    <div class="call-controls">
+        <div class="call-btn" onclick="toggleMute()"><i class="fas fa-microphone"></i></div>
+        <div class="call-btn end" onclick="endCall()"><i class="fas fa-phone-slash"></i></div>
+        <div class="call-btn" onclick="toggleCamera()"><i class="fas fa-video"></i></div>
+    </div>
+</div>
+
+<script>
+    // FIREBASE
+    const firebaseConfig = {
+        apiKey: "AIzaSyBKg3qyKLgicXvh7dI8iGaRgsJpT7o6nmQ",
+        authDomain: "globalchat-5cf6f.firebaseapp.com",
+        databaseURL: "https://globalchat-5cf6f-default-rtdb.firebaseio.com",
+        projectId: "globalchat-5cf6f",
+        storageBucket: "globalchat-5cf6f.firebasestorage.app",
+        messagingSenderId: "687309197485",
+        appId: "1:687309197485:web:1038ce8c8257195f57f624"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // USUÁRIO ATUAL
+    let currentUser = JSON.parse(localStorage.getItem('chatUser')) || {
+        id: 'user_' + Date.now(),
+        name: "Usuário",
+        bio: "Olá! Estou no Chat Global",
+        avatar: "",
+        status: "Online",
+        color: "#00a884",
+        pin: "1234"
+    };
+    localStorage.setItem('chatUser', JSON.stringify(currentUser));
+
+    let currentContact = null;
+    let currentChatId = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let typingTimeout = null;
+    let notificationList = [];
+    
+    // WebRTC
+    let peer = null;
+    let currentCall = null;
+    let localStream = null;
+
+    // ========== FUNÇÃO DE MOSTRAR TOAST ==========
+    function showToast(msg) {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerText = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2500);
+    }
+
+    // ========== ATUALIZAR PERFIL NA SIDEBAR ==========
+    function updateProfileUI() {
+        const avatarDiv = document.getElementById('profileAvatar');
+        if(currentUser.avatar) {
+            avatarDiv.style.backgroundImage = `url('${currentUser.avatar}')`;
+            avatarDiv.style.backgroundSize = 'cover';
+            avatarDiv.innerText = '';
+        } else {
+            avatarDiv.style.backgroundImage = '';
+            avatarDiv.innerText = currentUser.name[0].toUpperCase();
+            avatarDiv.style.background = currentUser.color;
+        }
+        document.getElementById('profileName').innerText = currentUser.name;
+        document.getElementById('profileStatus').innerText = currentUser.status;
+    }
+
+    // ========== EDITAR PERFIL ==========
+    function openProfileEditor() {
+        Swal.fire({
+            title: "Editar Perfil",
+            html: `
+                <input id="swal-name" class="swal2-input" placeholder="Nome" value="${currentUser.name}">
+                <textarea id="swal-bio" class="swal2-textarea" placeholder="Bio">${currentUser.bio}</textarea>
+                <input id="swal-status" class="swal2-input" placeholder="Status" value="${currentUser.status}">
+                <input type="color" id="swal-color" value="${currentUser.color}">
+                <label for="swal-avatar" style="display:block; margin:10px 0;">Foto de perfil:</label>
+                <input type="file" id="swal-avatar" accept="image/*">
+            `,
+            showCancelButton: true,
+            confirmButtonText: "Salvar",
+            preConfirm: () => {
+                return {
+                    name: document.getElementById('swal-name').value,
+                    bio: document.getElementById('swal-bio').value,
+                    status: document.getElementById('swal-status').value,
+                    color: document.getElementById('swal-color').value
+                };
+            }
+        }).then(async (result) => {
+            if(result.isConfirmed) {
+                currentUser.name = result.value.name;
+                currentUser.bio = result.value.bio;
+                currentUser.status = result.value.status;
+                currentUser.color = result.value.color;
+                
+                const avatarFile = document.getElementById('swal-avatar').files[0];
+                if(avatarFile) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        currentUser.avatar = e.target.result;
+                        localStorage.setItem('chatUser', JSON.stringify(currentUser));
+                        updateProfileUI();
+                        saveUserToFirebase();
+                        showToast("Perfil atualizado!");
+                    };
+                    reader.readAsDataURL(avatarFile);
+                } else {
+                    localStorage.setItem('chatUser', JSON.stringify(currentUser));
+                    updateProfileUI();
+                    saveUserToFirebase();
+                    showToast("Perfil atualizado!");
+                }
+            }
+        });
+    }
+
+    function saveUserToFirebase() {
+        db.ref(`users/${currentUser.id}`).set({
+            id: currentUser.id,
+            name: currentUser.name,
+            bio: currentUser.bio,
+            avatar: currentUser.avatar,
+            status: currentUser.status,
+            color: currentUser.color,
+            peerId: currentUser.id,
+            online: true,
+            lastSeen: Date.now()
+        });
+    }
+
+    // ========== CARREGAR LISTA DE CONTATOS (TODOS OS USUÁRIOS) ==========
+    function loadAllUsers() {
+        db.ref('users').on('value', (snap) => {
+            const users = snap.val() || {};
+            const contactsList = document.getElementById('contactsList');
+            contactsList.innerHTML = '';
+            
+            Object.keys(users).forEach(userId => {
+                if(userId !== currentUser.id) {
+                    const user = users[userId];
+                    const isOnline = user.online === true;
+                    contactsList.innerHTML += `
+                        <div class="contact-item" onclick="startChatWith('${userId}', '${user.name}', '${user.avatar || ''}')">
+                            <div class="contact-avatar" style="background-image:url('${user.avatar || ''}'); background-size:cover;">${!user.avatar ? (user.name?.[0] || '?') : ''}</div>
+                            <div class="contact-details">
+                                <div class="contact-name">${user.name}</div>
+                                <div class="contact-status">${isOnline ? '🟢 Online' : '⚫ Offline'} • ${user.status || ''}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+            
+            if(Object.keys(users).length <= 1) {
+                contactsList.innerHTML = '<div style="text-align:center; opacity:0.5; padding:20px;">Nenhum outro usuário encontrado</div>';
+            }
+        });
+    }
+
+    // ========== CARREGAR CHATS RECENTES ==========
+    function loadRecentChats() {
+        db.ref('messages').on('value', (snap) => {
+            const allMessages = snap.val() || {};
+            const chats = {};
+            
+            Object.keys(allMessages).forEach(chatId => {
+                const messages = allMessages[chatId];
+                let lastMessage = null;
+                let lastTime = 0;
+                Object.keys(messages).forEach(msgKey => {
+                    const msg = messages[msgKey];
+                    if(msg.timestamp > lastTime) {
+                        lastTime = msg.timestamp;
+                        lastMessage = msg;
+                    }
+                });
+                if(lastMessage) {
+                    const otherUser = chatId.replace(currentUser.id, '').replace('_', '').replace(/^_/, '');
+                    if(otherUser && otherUser !== currentUser.id) {
+                        chats[chatId] = { lastMessage, otherUser, lastTime };
+                    }
+                }
+            });
+            
+            const sortedChats = Object.entries(chats).sort((a,b) => b[1].lastTime - a[1].lastTime);
+            const chatsList = document.getElementById('chatsList');
+            chatsList.innerHTML = '';
+            
+            sortedChats.forEach(([chatId, data]) => {
+                db.ref(`users/${data.otherUser}`).once('value', (userSnap) => {
+                    const user = userSnap.val();
+                    if(user) {
+                        chatsList.innerHTML += `
+                            <div class="chat-item" onclick="openExistingChat('${chatId}', '${data.otherUser}', '${user.name}', '${user.avatar || ''}')">
+                                <div class="chat-avatar" style="background-image:url('${user.avatar || ''}'); background-size:cover;">${!user.avatar ? (user.name?.[0] || '?') : ''}</div>
+                                <div class="chat-details">
+                                    <div class="chat-name">${user.name}</div>
+                                    <div class="chat-lastmsg">${data.lastMessage.text?.substring(0, 30) || 'Mídia'}</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+            });
+            
+            if(sortedChats.length === 0) {
+                chatsList.innerHTML = '<div style="text-align:center; opacity:0.5; padding:20px;">Nenhuma conversa ainda</div>';
+            }
+        });
+    }
+
+    // ========== INICIAR CHAT COM UM CONTATO ==========
+    function startChatWith(userId, userName, userAvatar) {
+        currentContact = { id: userId, name: userName, avatar: userAvatar };
+        currentChatId = `chat_${[currentUser.id, userId].sort().join('_')}`;
+        
+        document.getElementById('currentChatName').innerHTML = userName;
+        document.getElementById('messagesArea').innerHTML = '';
+        
+        loadMessages(currentChatId);
+        setupTypingListener(userId);
+        
+        showToast(`Conversando com ${userName}`);
+    }
+    
+    function openExistingChat(chatId, userId, userName, userAvatar) {
+        currentChatId = chatId;
+        currentContact = { id: userId, name: userName, avatar: userAvatar };
+        document.getElementById('currentChatName').innerHTML = userName;
+        document.getElementById('messagesArea').innerHTML = '';
+        loadMessages(currentChatId);
+        setupTypingListener(userId);
+    }
+    
+    function addNewContact() {
+        const userId = document.getElementById('newContactId').value.trim();
+        if(userId && userId !== currentUser.id) {
+            db.ref(`users/${userId}`).once('value', (snap) => {
+                if(snap.exists()) {
+                    showToast(`Usuário ${snap.val().name} adicionado! Clique na aba Contatos`);
+                    document.getElementById('newContactId').value = '';
+                } else {
+                    showToast("Usuário não encontrado!");
+                }
+            });
+        } else {
+            showToast("Digite um ID válido");
+        }
+    }
+
+    // ========== CARREGAR MENSAGENS ==========
+    function loadMessages(chatId) {
+        const messagesRef = db.ref(`messages/${chatId}`).orderByChild('timestamp').limitToLast(50);
+        
+        messagesRef.off();
+        messagesRef.on('child_added', (snap) => {
+            renderMessage(snap.val(), snap.key);
+            if(snap.val().userId !== currentUser.id) {
+                db.ref(`messages/${chatId}/${snap.key}/read`).set(true);
+            }
+        });
+    }
+    
+    function renderMessage(msg, key) {
+        const isMe = msg.userId === currentUser.id;
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `message ${isMe ? 'my' : ''}`;
+        
+        let mediaHtml = '';
+        if(msg.type === 'image') {
+            mediaHtml = `<img src="${msg.url}" style="max-width:200px; border-radius:12px; margin-top:6px; cursor:pointer;" onclick="showImageLightbox('${msg.url}')">`;
+        } else if(msg.type === 'video') {
+            mediaHtml = `<video controls src="${msg.url}" style="max-width:220px; border-radius:12px; margin-top:6px;"></video>`;
+        } else if(msg.type === 'audio') {
+            mediaHtml = `<audio controls src="${msg.url}" style="width:180px; margin-top:6px;"></audio>`;
+        }
+        
+        msgDiv.innerHTML = `
+            <div class="message-bubble">
+                <div class="message-sender" style="color:${msg.color}">${isMe ? 'Você' : msg.name}</div>
+                ${mediaHtml}
+                <div class="message-text">${msg.text?.replace(/</g, '&lt;') || ''}</div>
+                <div class="message-time">
+                    ${new Date(msg.timestamp).toLocaleTimeString()}
+                    ${isMe ? `<span class="message-status">${msg.read ? '✓✓' : '✓'}</span>` : ''}
+                </div>
+            </div>
+        `;
+        
+        const messagesArea = document.getElementById('messagesArea');
+        messagesArea.appendChild(msgDiv);
+        msgDiv.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        
+        if(!isMe && !document.hasFocus()) {
+            sendNotification(msg.name, msg.text);
+        }
+    }
+
+    // ========== ENVIAR MENSAGEM DE TEXTO ==========
+    function sendTextMessage() {
+        const input = document.getElementById('messageInput');
+        const text = input.value.trim();
+        
+        if(!text || !currentChatId) {
+            if(!currentChatId) showToast("Selecione um contato primeiro!");
+            return;
+        }
+        
+        const msg = {
+            userId: currentUser.id,
+            name: currentUser.name,
+            color: currentUser.color,
+            text: text,
+            timestamp: Date.now(),
+            type: 'text',
+            read: false
+        };
+        
+        db.ref(`messages/${currentChatId}`).push(msg);
+        input.value = '';
+        
+        // Limpar indicador de digitação
+        db.ref(`typing/${currentChatId}/${currentUser.id}`).remove();
+    }
+    
+    // ========== ENVIAR MÍDIA ==========
+    function sendMedia(input) {
+        const file = input.files[0];
+        if(!file || !currentChatId) return;
+        
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const type = file.type.startsWith('image/') ? 'image' : 'video';
+            db.ref(`messages/${currentChatId}`).push({
+                userId: currentUser.id,
+                name: currentUser.name,
+                color: currentUser.color,
+                url: e.target.result,
+                timestamp: Date.now(),
+                type: type,
+                read: false
+            });
+            showToast("Mídia enviada!");
+        };
+        reader.readAsDataURL(file);
+        input.value = '';
+    }
+    
+    // ========== GRAVAR ÁUDIO ==========
+    async function setupAudioRecording() {
+        const micBtn = document.getElementById('micBtn');
+        
+        micBtn.onmousedown = async () => {
+            if(!currentChatId) {
+                showToast("Selecione um contato primeiro!");
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                
+                mediaRecorder.ondataavailable = (e) => {
+                    if(e.data.size > 0) audioChunks.push(e.data);
+                };
+                
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        db.ref(`messages/${currentChatId}`).push({
+                            userId: currentUser.id,
+                            name: currentUser.name,
+                            color: currentUser.color,
+                            url: ev.target.result,
+                            timestamp: Date.now(),
+                            type: 'audio',
+                            read: false
+                        });
+                        showToast("Áudio enviado!");
+                        stream.getTracks().forEach(track => track.stop());
+                    };
+                    reader.readAsDataURL(blob);
+                };
+                
+                mediaRecorder.start();
+                micBtn.classList.add('recording-active');
+                showToast("🎙️ Gravando... solte para enviar");
+            } catch(err) {
+                showToast("❌ Erro ao acessar microfone");
+            }
+        };
+        
+        micBtn.onmouseup = () => {
+            if(mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                micBtn.classList.remove('recording-active');
+            }
+        };
+        
+        micBtn.ontouchstart = micBtn.onmousedown;
+        micBtn.ontouchend = micBtn.onmouseup;
+    }
+    
+    // ========== DIGITANDO ==========
+    function setupTypingListener(otherUserId) {
+        const input = document.getElementById('messageInput');
+        
+        input.oninput = () => {
+            if(currentChatId) {
+                db.ref(`typing/${currentChatId}/${currentUser.id}`).set(true);
+                clearTimeout(typingTimeout);
+                typingTimeout = setTimeout(() => {
+                    db.ref(`typing/${currentChatId}/${currentUser.id}`).remove();
+                }, 1000);
+            }
+        };
+        
+        if(currentChatId) {
+            db.ref(`typing/${currentChatId}`).on('value', (snap) => {
+                const typingUsers = Object.keys(snap.val() || {}).filter(id => id !== currentUser.id);
+                const indicator = document.getElementById('typingIndicator');
+                if(typingUsers.length > 0) {
+                    indicator.innerHTML = '✏️ Alguém está digitando...';
+                } else {
+                    indicator.innerHTML = '';
+                }
+            });
+        }
+    }
+    
+    // ========== NOTIFICAÇÕES ==========
+    function sendNotification(title, body) {
+        if(Notification.permission === 'granted' && !document.hasFocus()) {
+            new Notification(title, { body: body?.substring(0, 50) });
+        }
+        addToCenter(`${title}: ${body?.substring(0, 40)}`);
+    }
+    
+    function addToCenter(msg) {
+        notificationList.unshift(msg);
+        if(notificationList.length > 20) notificationList.pop();
+    }
+    
+    function openChatOptions() {
+        Swal.fire({
+            title: "Opções do Chat",
+            html: `<button onclick="clearChat()" style="background:#e74c3c; padding:10px; border-radius:12px; width:100%;">🗑️ Limpar conversa</button>`,
+            showConfirmButton: false,
+            showCancelButton: true,
+            cancelButtonText: "Fechar"
+        });
+    }
+    
+    function clearChat() {
+        if(currentChatId) {
+            Swal.fire({
+                title: "Tem certeza?",
+                text: "Isso limpará todas as mensagens desta conversa!",
+                showCancelButton: true,
+                confirmButtonText: "Sim, limpar"
+            }).then(result => {
+                if(result.isConfirmed) {
+                    db.ref(`messages/${currentChatId}`).remove();
+                    document.getElementById('messagesArea').innerHTML = '<div style="text-align:center; opacity:0.5; margin-top:50px;">Conversa limpa</div>';
+                    showToast("Conversa limpa!");
+                }
+            });
+        }
+    }
+    
+    // ========== CHAMADAS ==========
+    function initPeer() {
+        peer = new Peer(currentUser.id);
+        peer.on('call', async (call) => {
+            const result = await Swal.fire({
+                title: "📞 Chamada recebida!",
+                text: `${call.meta?.callerName} está chamando...`,
+                showCancelButton: true,
+                confirmButtonText: "Atender",
+                cancelButtonText: "Recusar"
+            });
+            if(result.isConfirmed) {
+                localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: call.meta?.type === 'video' });
+                call.answer(localStream);
+                currentCall = call;
+                setupCallUI(call.meta?.type === 'video');
+                call.on('stream', (remoteStream) => {
+                    document.getElementById('remoteVideo').srcObject = remoteStream;
+                });
+                call.on('close', () => endCall());
+            } else {
+                call.close();
+            }
+        });
+        db.ref(`users/${currentUser.id}/peerId`).set(currentUser.id);
+    }
+    
+    function startCall(type) {
+        if(!currentContact) {
+            showToast("Selecione um contato primeiro!");
+            return;
+        }
+        
+        Swal.fire({
+            title: `Chamando ${currentContact.name}`,
+            text: "Aguardando resposta...",
+            allowOutsideClick: false,
+            didOpen: async () => {
+                const targetRef = await db.ref(`users/${currentContact.id}/peerId`).once('value');
+                const targetPeerId = targetRef.val();
+                if(targetPeerId) {
+                    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' });
+                    const call = peer.call(targetPeerId, localStream, { metadata: { callerName: currentUser.name, type: type } });
+                    currentCall = call;
+                    setupCallUI(type === 'video');
+                    call.on('stream', (remoteStream) => {
+                        document.getElementById('remoteVideo').srcObject = remoteStream;
+                    });
+                    call.on('close', () => endCall());
+                    Swal.close();
+                } else {
+                    Swal.fire("Erro", "Usuário offline", "error");
+                }
+            }
+        });
+    }
+    
+    function setupCallUI(isVideo) {
+        const container = document.getElementById('videoCallContainer');
+        container.style.display = 'flex';
+        if(localStream) {
+            document.getElementById('localVideo').srcObject = localStream;
+        }
+        if(!isVideo) {
+            document.getElementById('localVideo').style.display = 'none';
+        }
+    }
+    
+    function toggleMute() {
+        if(localStream) {
+            const audioTrack = localStream.getAudioTracks()[0];
+            if(audioTrack) audioTrack.enabled = !audioTrack.enabled;
+        }
+    }
+    
+    function toggleCamera() {
+        if(localStream) {
+            const videoTrack = localStream.getVideoTracks()[0];
+            if(videoTrack) videoTrack.enabled = !videoTrack.enabled;
+        }
+    }
+    
+    function endCall() {
+        if(currentCall) currentCall.close();
+        if(localStream) localStream.getTracks().forEach(track => track.stop());
+        document.getElementById('videoCallContainer').style.display = 'none';
+        currentCall = null;
+        localStream = null;
+    }
+    
+    function showImageLightbox(url) {
+        Swal.fire({ imageUrl: url, imageAlt: 'Imagem', background: '#000', showConfirmButton: true });
+    }
+    
+    // ========== EMOJIS ==========
+    let emojiPanel = null;
+    function toggleEmojiPanel() {
+        if(!emojiPanel) {
+            emojiPanel = document.createElement('div');
+            emojiPanel.className = 'emoji-panel';
+            const emojis = ['😀','😂','❤️','👍','🔥','🥳','😎','🤔','🎉','⚽','🚀','💀','😍','😭','🤣','💯','👏','🙌','😱','💪'];
+            emojis.forEach(emo => {
+                const btn = document.createElement('div');
+                btn.className = 'emoji-option';
+                btn.innerText = emo;
+                btn.onclick = () => {
+                    document.getElementById('messageInput').value += emo;
+                    emojiPanel.style.display = 'none';
+                };
+                emojiPanel.appendChild(btn);
+            });
+            document.body.appendChild(emojiPanel);
+        }
+        emojiPanel.style.display = emojiPanel.style.display === 'grid' ? 'none' : 'grid';
+    }
+    
+    // ========== ABAS ==========
+    function switchTab(tab) {
+        const chatsList = document.getElementById('chatsList');
+        const contactsList = document.getElementById('contactsList');
+        const tabChats = document.getElementById('tabChats');
+        const tabContacts = document.getElementById('tabContacts');
+        
+        if(tab === 'chats') {
+            chatsList.style.display = 'flex';
+            contactsList.style.display = 'none';
+            tabChats.classList.add('active');
+            tabContacts.classList.remove('active');
+        } else {
+            chatsList.style.display = 'none';
+            contactsList.style.display = 'flex';
+            tabChats.classList.remove('active');
+            tabContacts.classList.add('active');
+            loadAllUsers();
+        }
+    }
+    
+    // ========== INICIALIZAÇÃO ==========
+    document.getElementById('unlockPinBtn').onclick = () => {
+        if(document.getElementById('pinInput').value === currentUser.pin) {
+            document.getElementById('pinScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'flex';
+            
+            updateProfileUI();
+            saveUserToFirebase();
+            initPeer();
+            setupAudioRecording();
+            loadRecentChats();
+            loadAllUsers();
+            
+            setInterval(() => {
+                db.ref(`users/${currentUser.id}/lastSeen`).set(Date.now());
+            }, 5000);
+            
+            if(Notification.permission === 'default') Notification.requestPermission();
+            showToast("✅ Conectado ao Chat Global!");
+        } else {
+            Swal.fire("Erro", "PIN incorreto! Tente 1234", "error");
+        }
+    };
+    
+    document.getElementById('sendBtn').onclick = sendTextMessage;
+    document.getElementById('messageInput').onkeypress = (e) => {
+        if(e.key === 'Enter') sendTextMessage();
+    };
+    
+    window.startChatWith = startChatWith;
+    window.openExistingChat = openExistingChat;
+    window.addNewContact = addNewContact;
+    window.sendTextMessage = sendTextMessage;
+    window.sendMedia = sendMedia;
+    window.startCall = startCall;
+    window.endCall = endCall;
+    window.toggleMute = toggleMute;
+    window.toggleCamera = toggleCamera;
+    window.toggleEmojiPanel = toggleEmojiPanel;
+    window.switchTab = switchTab;
+    window.openProfileEditor = openProfileEditor;
+    window.openChatOptions = openChatOptions;
+    window.clearChat = clearChat;
+    window.showImageLightbox = showImageLightbox;
+</script>
+</body>
+</html>
